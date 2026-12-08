@@ -80,7 +80,7 @@ unsafe extern "system" fn unarc_callback(
         _ => {}
     }
 
-    0 // FREEARC_OK
+    0
 }
 
 struct WorkerArgs {
@@ -109,16 +109,16 @@ fn parse_args() -> Result<WorkerArgs> {
             "--work" => work = it.next().map(PathBuf::from),
             "--arc-ini" => arc_ini = it.next().map(PathBuf::from),
             "--password" => password = it.next(),
-            other => bail!("Bilinmeyen worker parametresi: {other}"),
+            other => bail!("Unknown worker argument: {other}"),
         }
     }
 
     Ok(WorkerArgs {
-        runtime: runtime.context("--runtime eksik")?,
-        archive: archive.context("--archive eksik")?,
-        dest: dest.context("--dest eksik")?,
-        work: work.context("--work eksik")?,
-        arc_ini: arc_ini.context("--arc-ini eksik")?,
+        runtime: runtime.context("Missing --runtime")?,
+        archive: archive.context("Missing --archive")?,
+        dest: dest.context("Missing --dest")?,
+        work: work.context("Missing --work")?,
+        arc_ini: arc_ini.context("Missing --arc-ini")?,
         password,
     })
 }
@@ -127,27 +127,26 @@ fn main() -> Result<()> {
     let args = parse_args()?;
     let dll_path = args.runtime.join("unarc.dll");
     if !dll_path.exists() {
-        bail!("unarc.dll bulunamadı: {}", dll_path.display());
+        bail!("unarc.dll not found: {}", dll_path.display());
     }
 
-    // Prepend runtime dir to PATH and set current working directory so unarc.dll locates CLS plugins & arc.ini
     let old_path = std::env::var_os("PATH").unwrap_or_default();
     let mut new_path = std::ffi::OsString::from(args.runtime.as_os_str());
     new_path.push(";");
     new_path.push(old_path);
     std::env::set_var("PATH", new_path);
     std::env::set_current_dir(&args.runtime)
-        .with_context(|| format!("Çalışma dizini değiştirilemedi: {}", args.runtime.display()))?;
+        .with_context(|| format!("Failed to set working directory: {}", args.runtime.display()))?;
 
     let lib = unsafe {
         Library::new(&dll_path)
-            .with_context(|| format!("unarc.dll yüklenemedi: {}", dll_path.display()))?
+            .with_context(|| format!("Failed to load unarc.dll: {}", dll_path.display()))?
     };
 
     let rc = {
         let extract_fn: Symbol<FreeArcExtractFn> = unsafe {
             lib.get(b"FreeArcExtract\0")
-                .context("unarc.dll içinde FreeArcExtract bulunamadı")?
+                .context("FreeArcExtract export not found in unarc.dll")?
         };
 
         let c_cmd = CString::new("x")?;

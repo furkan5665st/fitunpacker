@@ -25,7 +25,7 @@ pub fn is_freearc_archive(path: &Path) -> bool {
 /// Detects whether a Windows PE executable or DLL is 32-bit (x86) or 64-bit (x64).
 pub fn detect_pe_arch(path: &Path) -> Result<PeArch> {
     let mut f =
-        File::open(path).with_context(|| format!("PE dosyası açılamadı: {}", path.display()))?;
+        File::open(path).with_context(|| format!("Failed to open PE file: {}", path.display()))?;
     let mut dos = [0u8; 64];
     if f.read_exact(&mut dos).is_err() || &dos[0..2] != b"MZ" {
         return Ok(PeArch::Unknown);
@@ -51,7 +51,7 @@ pub fn detect_pe_arch(path: &Path) -> Result<PeArch> {
 pub fn discover_freearc_archives(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut archives = Vec::new();
     for entry in fs::read_dir(dir)
-        .with_context(|| format!("Arşiv klasörü okunamadı: {}", dir.display()))?
+        .with_context(|| format!("Failed to read archive directory: {}", dir.display()))?
     {
         let entry = entry?;
         let path = entry.path();

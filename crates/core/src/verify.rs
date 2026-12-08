@@ -38,7 +38,7 @@ pub fn verify_manifest(
     mut on_progress: impl FnMut(VerifyProgress),
 ) -> Result<(usize, usize, usize)> {
     let content = std::fs::read_to_string(manifest_path)
-        .with_context(|| format!("Doğrulama dosyası okunamadı: {}", manifest_path.display()))?;
+        .with_context(|| format!("Failed to read manifest: {}", manifest_path.display()))?;
 
     let is_sfv = manifest_path
         .extension()
@@ -157,7 +157,6 @@ fn resolve_target_path(dest_dir: &Path, rel: &str) -> std::path::PathBuf {
     if direct.exists() {
         return direct;
     }
-    // Fallback: if user pointed at `<dest>\game` instead of `<dest>`, strip leading `game\`
     if let Some(rest) = rel.strip_prefix(&format!("game{}", std::path::MAIN_SEPARATOR)) {
         let alt = dest_dir.join(rest);
         if alt.exists() {

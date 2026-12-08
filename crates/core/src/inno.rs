@@ -83,7 +83,7 @@ pub fn find_offset_table(exe_bytes: &[u8]) -> Result<SetupLdrOffsets> {
     let offset_header = exe_bytes
         .windows(hdr_magic.len())
         .position(|w| w == hdr_magic)
-        .ok_or_else(|| anyhow!("setup.exe içinde Inno Setup başlığı bulunamadı"))?;
+        .ok_or_else(|| anyhow!("Inno Setup header not found in setup.exe"))?;
 
     let offset_data = exe_bytes
         .windows(4)
@@ -119,7 +119,7 @@ fn read_compressed_block<R: Read>(r: &mut R) -> Result<Vec<u8>> {
         let actual_crc = crc32fast::hash(&chunk);
         if actual_crc != expected_crc {
             bail!(
-                "Inno Setup başlık bloğu CRC32 hatası (beklenen {expected_crc:#x}, okunan {actual_crc:#x})"
+                "Inno Setup header CRC32 mismatch (expected {expected_crc:#x}, got {actual_crc:#x})"
             );
         }
         raw.extend_from_slice(&chunk);
@@ -131,7 +131,7 @@ fn read_compressed_block<R: Read>(r: &mut R) -> Result<Vec<u8>> {
     }
 
     if raw.len() < 5 {
-        bail!("Sıkıştırılmış Inno başlık bloğu çok kısa");
+        bail!("Compressed Inno Setup header block is truncated");
     }
 
     // Zlib header detection (0x78 0x01 / 0x5E / 0x9C / 0xDA)
@@ -148,11 +148,11 @@ fn read_compressed_block<R: Read>(r: &mut R) -> Result<Vec<u8>> {
     let dict_size = u32::from_le_bytes(raw[1..5].try_into()?);
     let mut reader =
         LzmaReader::new_with_props(Cursor::new(&raw[5..]), u64::MAX, props, dict_size, None)
-            .map_err(|e| anyhow!("LZMA1 çözücü başlatılamadı: {e}"))?;
+            .map_err(|e| anyhow!("Failed to initialize LZMA1 decoder: {e}"))?;
     let mut out = Vec::new();
     reader
         .read_to_end(&mut out)
-        .context("Inno Setup LZMA1 başlık bloğu açılamadı")?;
+        .context("Failed to decompress Inno Setup LZMA1 header")?;
     Ok(out)
 }
 
@@ -164,7 +164,7 @@ fn parse_file_locations(header2: &[u8]) -> Result<Vec<FileLocationEntry>> {
         78usize
     } else {
         bail!(
-            "Desteklenmeyen TSetupFileLocationEntry boyutu (header2={} bayt)",
+            "Unsupported TSetupFileLocationEntry size (header2={} bytes)",
             header2.len()
         );
     };
@@ -419,13 +419,13 @@ fn decompress_solid_chunk(comp_slice: &[u8], flags: u16) -> Result<Vec<u8>> {
         }
     }
 
-    bail!("Inno Setup solid veri akışı çözülemedi (LZMA2/LZMA1/zlib başarısız)")
+    bail!("Failed to decompress Inno Setup solid stream (LZMA2/LZMA1/zlib)")
 }
 
 /// Inspect `setup.exe` headers without writing any files to disk (fast preview for GUI).
 pub fn inspect_setup_metadata(setup_exe: &Path) -> Result<SetupMetadata> {
     let exe_bytes = fs::read(setup_exe)
-        .with_context(|| format!("setup.exe okunamadı: {}", setup_exe.display()))?;
+        .with_context(|| format!("Failed to read setup.exe: {}", setup_exe.display()))?;
     let offsets = find_offset_table(&exe_bytes)?;
 
     let mut cursor = Cursor::new(&exe_bytes);
@@ -457,7 +457,7 @@ pub fn extract_runtime_from_setup(
     apply_global_patch: bool,
 ) -> Result<ExtractedSetup> {
     let exe_bytes = fs::read(setup_exe)
-        .with_context(|| format!("setup.exe okunamadı: {}", setup_exe.display()))?;
+        .with_context(|| format!("Failed to read setup.exe: {}", setup_exe.display()))?;
     let offsets = find_offset_table(&exe_bytes)?;
 
     let mut cursor = Cursor::new(&exe_bytes);
@@ -478,7 +478,7 @@ pub fn extract_runtime_from_setup(
 
     let data_start = offsets.offset_data;
     if data_start + 5 > exe_bytes.len() || &exe_bytes[data_start..data_start + 4] != b"zlb\x1a" {
-        bail!("Inno Setup solid veri bloğu (zlb\\x1a) bulunamadı");
+        bail!("Inno Setup solid data block (zlb\\x1a) not found");
     }
 
     // Group entries by start_offset so multi-chunk setups also extract cleanly
@@ -488,9 +488,9 @@ pub fn extract_runtime_from_setup(
             let chunk_begin = data_start + 4 + (loc.start_offset as usize);
             let chunk_end = chunk_begin
                 .checked_add(loc.comp_size as usize)
-                .ok_or_else(|| anyhow!("Chunk boyutu taşması"))?;
+                .ok_or_else(|| anyhow!("Chunk size overflow"))?;
             if chunk_end > exe_bytes.len() {
-                bail!("Inno Setup sıkıştırılmış veri bloğu dosya sınırını aşıyor");
+                bail!("Inno Setup compressed data chunk exceeds file bounds");
             }
             let solid = decompress_solid_chunk(&exe_bytes[chunk_begin..chunk_end], loc.flags)?;
             chunk_cache.insert(loc.start_offset, solid);
@@ -531,7 +531,7 @@ pub fn extract_runtime_from_setup(
         let end = start + loc.orig_size as usize;
         if end > solid.len() {
             bail!(
-                "Gömülü dosya sınır dışı: {name} ({start}..{end} > {})",
+                "Embedded file out of bounds: {name} ({start}..{end} > {})",
                 solid.len()
             );
         }
@@ -545,11 +545,11 @@ pub fn extract_runtime_from_setup(
                 if Sha1::digest(raw_slice).as_slice() == loc.sha1 {
                     data = raw_slice.to_vec();
                 } else {
-                    bail!("SHA-1 doğrulaması başarısız oldu: {name}");
+                    bail!("SHA-1 verification failed: {name}");
                 }
             }
         } else if Sha1::digest(&data).as_slice() != loc.sha1 {
-            bail!("SHA-1 doğrulaması başarısız oldu: {name}");
+            bail!("SHA-1 verification failed: {name}");
         }
         verified_count += 1;
 
@@ -569,7 +569,7 @@ pub fn extract_runtime_from_setup(
         let dest_path = out_dir.join(&name);
         fs::write(&dest_path, &data).with_context(|| {
             format!(
-                "Çıkarılan runtime dosyası yazılamadı: {}",
+                "Failed to write extracted runtime file: {}",
                 dest_path.display()
             )
         })?;
@@ -648,7 +648,7 @@ pub fn patch_cls_ini(
     cpu_percent: Option<u32>,
 ) -> Result<()> {
     let raw = fs::read_to_string(cls_ini_path)
-        .with_context(|| format!("CLS.ini okunamadı: {}", cls_ini_path.display()))?;
+        .with_context(|| format!("Failed to read CLS.ini: {}", cls_ini_path.display()))?;
     let temp_str = temp_dir.to_string_lossy();
     let replaced = raw.replace("{app}", &temp_str);
 
@@ -691,7 +691,7 @@ pub fn patch_arc_ini(
     cpu_percent: Option<u32>,
 ) -> Result<()> {
     let mut text = fs::read_to_string(arc_ini_path)
-        .with_context(|| format!("arc.ini okunamadı: {}", arc_ini_path.display()))?;
+        .with_context(|| format!("Failed to read arc.ini: {}", arc_ini_path.display()))?;
     let mut changed = false;
 
     if let Some(limit_mb) = ram_limit_mb {

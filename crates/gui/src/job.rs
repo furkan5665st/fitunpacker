@@ -26,7 +26,7 @@ impl JobGuard {
         unsafe {
             let handle = CreateJobObjectW(std::ptr::null(), std::ptr::null());
             if handle.is_null() {
-                bail!("Windows Job Object oluşturulamadı");
+                bail!("Failed to create Windows Job Object");
             }
             let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
             info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
@@ -38,7 +38,7 @@ impl JobGuard {
             );
             if ok == 0 {
                 CloseHandle(handle);
-                bail!("Job Object limit bilgisi ayarlanamadı");
+                bail!("Failed to configure Job Object limits");
             }
             Ok(Self { handle })
         }
@@ -48,7 +48,7 @@ impl JobGuard {
         unsafe {
             let proc_handle = child.as_raw_handle() as HANDLE;
             if AssignProcessToJobObject(self.handle, proc_handle) == 0 {
-                bail!("Alt süreç Job Object'e bağlanamadı");
+                bail!("Failed to assign child process to Job Object");
             }
         }
         Ok(())

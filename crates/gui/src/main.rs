@@ -21,7 +21,7 @@ fn main() {
             AttachConsole(ATTACH_PARENT_PROCESS);
         }
         if let Err(e) = run_cli(&raw_args[1..]) {
-            eprintln!("[HATA] {e:#}");
+            eprintln!("[error] {e:#}");
             std::process::exit(1);
         }
         return;
@@ -29,18 +29,18 @@ fn main() {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Crimson Unpacker")
-            .with_inner_size([840.0, 620.0])
-            .with_min_inner_size([720.0, 520.0]),
+            .with_title("Crimson")
+            .with_inner_size([420.0, 420.0])
+            .with_min_inner_size([380.0, 380.0]),
         ..Default::default()
     };
 
     if let Err(e) = eframe::run_native(
-        "Crimson Unpacker",
+        "Crimson",
         options,
         Box::new(|cc| Ok(Box::new(CrimsonApp::new(cc)))),
     ) {
-        eprintln!("GUI başlatılamadı: {e}");
+        eprintln!("Failed to launch GUI: {e}");
         std::process::exit(1);
     }
 }
@@ -61,46 +61,46 @@ fn run_cli(args: &[String]) -> Result<()> {
             "--cli" => {}
             "-h" | "--help" => {
                 println!(
-                    "Crimson Unpacker CLI\n  crimson-unpacker.exe --cli --setup <setup.exe> --bins <klasör> --dest <hedef> [--ram-limit 2048] [--cpu 100] [--skip-verify]"
+                    "Crimson CLI\n  crimson-unpacker.exe --cli --setup <setup.exe> --bins <dir> --dest <output> [--ram-limit 2048] [--cpu 100] [--skip-verify]"
                 );
                 return Ok(());
             }
             "-s" | "--setup" => {
-                setup = Some(PathBuf::from(it.next().context("--setup değeri eksik")?));
+                setup = Some(PathBuf::from(it.next().context("Missing --setup value")?));
             }
             "-b" | "--bins" => {
-                bins = Some(PathBuf::from(it.next().context("--bins değeri eksik")?));
+                bins = Some(PathBuf::from(it.next().context("Missing --bins value")?));
             }
             "-d" | "--dest" => {
-                dest = Some(PathBuf::from(it.next().context("--dest değeri eksik")?));
+                dest = Some(PathBuf::from(it.next().context("Missing --dest value")?));
             }
             "--ram-limit" => {
-                ram_limit = Some(it.next().context("--ram-limit değeri eksik")?.parse()?);
+                ram_limit = Some(it.next().context("Missing --ram-limit value")?.parse()?);
             }
             "--cpu" => {
-                cpu_percent = it.next().context("--cpu değeri eksik")?.parse()?;
+                cpu_percent = it.next().context("Missing --cpu value")?.parse()?;
             }
             "--password" => {
-                password = it.next().context("--password değeri eksik")?.clone();
+                password = it.next().context("Missing --password value")?.clone();
             }
             "--skip-verify" => verify_after = false,
             "--no-cls-patch" => apply_global_patch = false,
-            other => bail!("Bilinmeyen parametre: {other}"),
+            other => bail!("Unknown argument: {other}"),
         }
     }
 
-    let dest_dir = dest.context("--dest parametresi zorunludur")?;
+    let dest_dir = dest.context("--dest is required")?;
     let bins_dir = match bins {
         Some(b) => b,
         None => setup
             .as_ref()
             .and_then(|s| s.parent().map(|p| p.to_path_buf()))
-            .context("--bins veya --setup belirtilmelidir")?,
+            .context("--bins or --setup is required")?,
     };
 
     let report = scan_sources(setup.as_deref(), &bins_dir)?;
     if report.archives.is_empty() {
-        bail!("{} içinde açılacak arşiv bulunamadı", bins_dir.display());
+        bail!("No archives found in {}", bins_dir.display());
     }
 
     let req = ExtractRequest {
