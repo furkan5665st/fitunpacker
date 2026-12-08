@@ -368,26 +368,18 @@ impl eframe::App for CrimsonApp {
             }
         }
 
-        egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(BG_WINDOW).inner_margin(16.0))
+        // 1. Top Panel: Header + Paths Card
+        egui::TopBottomPanel::top("top_panel")
+            .show_separator_line(false)
+            .frame(egui::Frame::none().fill(BG_WINDOW).inner_margin(egui::Margin {
+                left: 16.0,
+                right: 16.0,
+                top: 14.0,
+                bottom: 8.0,
+            }))
             .show(ctx, |ui| {
-                // 1. Header with 6px status dot signature
+                // Header (clean wordmark + optional active count/timer)
                 ui.horizontal(|ui| {
-                    let dot_color = if self.running {
-                        CRIMSON
-                    } else if let Some((ok, _)) = &self.last_result {
-                        if *ok {
-                            POSITIVE
-                        } else {
-                            ERROR_RED
-                        }
-                    } else {
-                        TEXT_MUTED
-                    };
-                    let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(10.0), Sense::hover());
-                    ui.painter()
-                        .circle_filled(dot_rect.center(), 3.0, dot_color);
-
                     ui.label(
                         RichText::new("Crimson")
                             .size(15.0)
@@ -398,7 +390,7 @@ impl eframe::App for CrimsonApp {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let meta = if let Some(t) = self.started_at.filter(|_| self.running) {
                             let s = t.elapsed().as_secs();
-                            format!("{:02}:{:02}", s / 60, s % 60)
+                            Some(format!("{:02}:{:02}", s / 60, s % 60))
                         } else if !self.archives.is_empty() {
                             let gb: f64 = self
                                 .archives
@@ -408,27 +400,35 @@ impl eframe::App for CrimsonApp {
                                 .sum::<f64>()
                                 / (1024.0 * 1024.0 * 1024.0);
                             let count = self.archives.iter().filter(|a| a.enabled).count();
-                            format!("{count} files · {gb:.1} GB")
+                            Some(format!("{count} files · {gb:.1} GB"))
                         } else {
-                            "Idle".to_string()
+                            None
                         };
-                        ui.label(RichText::new(meta).monospace().size(12.0).color(TEXT_MUTED));
+                        if let Some(m) = meta {
+                            ui.label(RichText::new(m).monospace().size(12.0).color(TEXT_MUTED));
+                        }
                     });
                 });
 
-                ui.add_space(12.0);
+                ui.add_space(10.0);
 
-                // 2. Compact 2-Row Paths Card
+                // Compact 2-Row Paths Card
                 egui::Frame::none()
                     .fill(BG_CARD)
                     .stroke(Stroke::new(1.0_f32, HAIRLINE))
                     .rounding(Rounding::same(12.0))
                     .inner_margin(12.0)
                     .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        let row_w = ui.available_width();
+                        let label_w = 48.0;
+                        let btn_w = 54.0;
+                        let input_w = (row_w - label_w - btn_w - 16.0).max(80.0);
+
                         // Row 1: Source
                         ui.horizontal(|ui| {
                             ui.allocate_ui_with_layout(
-                                Vec2::new(48.0, 28.0),
+                                Vec2::new(label_w, 26.0),
                                 egui::Layout::left_to_right(egui::Align::Center),
                                 |ui| {
                                     ui.label(
@@ -438,11 +438,11 @@ impl eframe::App for CrimsonApp {
                                     );
                                 },
                             );
-                            let input_w = (ui.available_width() - 56.0).max(80.0);
                             let resp = ui.add_enabled(
                                 !self.running,
                                 egui::TextEdit::singleline(&mut self.source_input)
                                     .desired_width(input_w)
+                                    .min_size(Vec2::new(input_w, 26.0))
                                     .hint_text("Drop setup.exe or folder"),
                             );
                             if resp.lost_focus()
@@ -451,7 +451,10 @@ impl eframe::App for CrimsonApp {
                                 self.set_source_from_text();
                             }
                             if ui
-                                .add_enabled(!self.running, quiet_btn("Open"))
+                                .add_enabled_ui(!self.running, |ui| {
+                                    ui.add_sized([btn_w, 26.0], quiet_btn("Open"))
+                                })
+                                .inner
                                 .clicked()
                             {
                                 if let Some(p) = rfd::FileDialog::new()
@@ -468,7 +471,7 @@ impl eframe::App for CrimsonApp {
                         // Row 2: Output
                         ui.horizontal(|ui| {
                             ui.allocate_ui_with_layout(
-                                Vec2::new(48.0, 28.0),
+                                Vec2::new(label_w, 26.0),
                                 egui::Layout::left_to_right(egui::Align::Center),
                                 |ui| {
                                     ui.label(
@@ -478,15 +481,18 @@ impl eframe::App for CrimsonApp {
                                     );
                                 },
                             );
-                            let input_w = (ui.available_width() - 56.0).max(80.0);
                             ui.add_enabled(
                                 !self.running,
                                 egui::TextEdit::singleline(&mut self.dest_dir)
                                     .desired_width(input_w)
+                                    .min_size(Vec2::new(input_w, 26.0))
                                     .hint_text("Destination folder"),
                             );
                             if ui
-                                .add_enabled(!self.running, quiet_btn("Open"))
+                                .add_enabled_ui(!self.running, |ui| {
+                                    ui.add_sized([btn_w, 26.0], quiet_btn("Open"))
+                                })
+                                .inner
                                 .clicked()
                             {
                                 if let Some(p) = rfd::FileDialog::new().pick_folder() {
@@ -498,7 +504,7 @@ impl eframe::App for CrimsonApp {
                         if !self.dest_dir.trim().is_empty() {
                             ui.add_space(4.0);
                             ui.horizontal(|ui| {
-                                ui.add_space(56.0);
+                                ui.add_space(label_w + 8.0);
                                 let dest_p = Path::new(self.dest_dir.trim());
                                 if let Some(free) = free_disk_space_bytes(dest_p) {
                                     let gb = free as f64 / (1024.0 * 1024.0 * 1024.0);
@@ -521,75 +527,18 @@ impl eframe::App for CrimsonApp {
                             });
                         }
                     });
+            });
 
-                ui.add_space(12.0);
-
-                // Reserve bottom 72px for footer (status + progress + primary button)
-                let middle_h = (ui.available_height() - 76.0).max(110.0);
-
-                // 3. Tabbed Content Card
-                egui::Frame::none()
-                    .fill(BG_CARD)
-                    .stroke(Stroke::new(1.0_f32, HAIRLINE))
-                    .rounding(Rounding::same(12.0))
-                    .inner_margin(12.0)
-                    .show(ui, |ui| {
-                        ui.set_height(middle_h);
-                        ui.set_width(ui.available_width());
-
-                        // Quiet horizontal tabs with 2px crimson underline
-                        ui.horizontal(|ui| {
-                            let files_label = if self.archives.is_empty() {
-                                "Files".to_string()
-                            } else {
-                                format!("Files ({})", self.archives.len())
-                            };
-                            tab_item(ui, &files_label, self.active_tab == Tab::Files, || {
-                                self.active_tab = Tab::Files;
-                            });
-                            ui.add_space(12.0);
-                            tab_item(ui, "Options", self.active_tab == Tab::Options, || {
-                                self.active_tab = Tab::Options;
-                            });
-                            ui.add_space(12.0);
-                            tab_item(ui, "Log", self.active_tab == Tab::Log, || {
-                                self.active_tab = Tab::Log;
-                            });
-
-                            if self.active_tab == Tab::Log && !self.logs.is_empty() {
-                                ui.with_layout(
-                                    egui::Layout::right_to_left(egui::Align::Center),
-                                    |ui| {
-                                        if ui
-                                            .add(
-                                                egui::Button::new(
-                                                    RichText::new("Copy")
-                                                        .size(11.0)
-                                                        .color(TEXT_SECONDARY),
-                                                )
-                                                .frame(false),
-                                            )
-                                            .clicked()
-                                        {
-                                            ctx.copy_text(self.logs.join("\n"));
-                                        }
-                                    },
-                                );
-                            }
-                        });
-
-                        ui.add_space(8.0);
-
-                        match self.active_tab {
-                            Tab::Files => self.draw_files_tab(ui),
-                            Tab::Options => self.draw_options_tab(ui),
-                            Tab::Log => self.draw_log_tab(ui),
-                        }
-                    });
-
-                ui.add_space(12.0);
-
-                // 4. Footer: Status row + 6px Progress track + Full-width Action button
+        // 2. Bottom Panel: Status + Progress + Full-width Action Button (never clips)
+        egui::TopBottomPanel::bottom("bottom_panel")
+            .show_separator_line(false)
+            .frame(egui::Frame::none().fill(BG_WINDOW).inner_margin(egui::Margin {
+                left: 16.0,
+                right: 16.0,
+                top: 8.0,
+                bottom: 14.0,
+            }))
+            .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let (status_str, status_col) = match &self.last_result {
                         Some((false, err)) if !self.running => (err.as_str(), ERROR_RED),
@@ -641,7 +590,7 @@ impl eframe::App for CrimsonApp {
                     )
                     .fill(CRIMSON)
                     .rounding(Rounding::same(8.0))
-                    .min_size(Vec2::new(btn_w, 36.0));
+                    .min_size(Vec2::new(btn_w, 34.0));
                     if ui.add(btn).clicked() {
                         self.start_extraction();
                     }
@@ -652,11 +601,79 @@ impl eframe::App for CrimsonApp {
                     .fill(BG_RAISED)
                     .stroke(Stroke::new(1.0_f32, CRIMSON))
                     .rounding(Rounding::same(8.0))
-                    .min_size(Vec2::new(btn_w, 36.0));
+                    .min_size(Vec2::new(btn_w, 34.0));
                     if ui.add(btn).clicked() {
                         self.cancel_current();
                     }
                 }
+            });
+
+        // 3. Central Panel: Tabbed Content Card (fills exact remaining middle area)
+        egui::CentralPanel::default()
+            .frame(egui::Frame::none().fill(BG_WINDOW).inner_margin(egui::Margin {
+                left: 16.0,
+                right: 16.0,
+                top: 2.0,
+                bottom: 2.0,
+            }))
+            .show(ctx, |ui| {
+                egui::Frame::none()
+                    .fill(BG_CARD)
+                    .stroke(Stroke::new(1.0_f32, HAIRLINE))
+                    .rounding(Rounding::same(12.0))
+                    .inner_margin(12.0)
+                    .show(ui, |ui| {
+                        ui.set_min_size(ui.available_size());
+
+                        // Quiet horizontal tabs with 2px crimson underline
+                        ui.horizontal(|ui| {
+                            let files_label = if self.archives.is_empty() {
+                                "Files".to_string()
+                            } else {
+                                format!("Files ({})", self.archives.len())
+                            };
+                            tab_item(ui, &files_label, self.active_tab == Tab::Files, || {
+                                self.active_tab = Tab::Files;
+                            });
+                            ui.add_space(12.0);
+                            tab_item(ui, "Options", self.active_tab == Tab::Options, || {
+                                self.active_tab = Tab::Options;
+                            });
+                            ui.add_space(12.0);
+                            tab_item(ui, "Log", self.active_tab == Tab::Log, || {
+                                self.active_tab = Tab::Log;
+                            });
+
+                            if self.active_tab == Tab::Log && !self.logs.is_empty() {
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if ui
+                                            .add(
+                                                egui::Button::new(
+                                                    RichText::new("Copy")
+                                                        .size(11.0)
+                                                        .color(TEXT_SECONDARY),
+                                                )
+                                                .frame(false),
+                                            )
+                                            .clicked()
+                                        {
+                                            ctx.copy_text(self.logs.join("\n"));
+                                        }
+                                    },
+                                );
+                            }
+                        });
+
+                        ui.add_space(8.0);
+
+                        match self.active_tab {
+                            Tab::Files => self.draw_files_tab(ui),
+                            Tab::Options => self.draw_options_tab(ui),
+                            Tab::Log => self.draw_log_tab(ui),
+                        }
+                    });
             });
     }
 

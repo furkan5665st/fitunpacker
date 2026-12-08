@@ -31,7 +31,8 @@ fn main() {
         viewport: egui::ViewportBuilder::default()
             .with_title("Crimson")
             .with_inner_size([420.0, 420.0])
-            .with_min_inner_size([380.0, 380.0]),
+            .with_resizable(false)
+            .with_maximize_button(false),
         ..Default::default()
     };
 
