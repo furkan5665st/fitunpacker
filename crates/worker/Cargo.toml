@@ -1,0 +1,8 @@
+[package]
+name = "crimson-worker"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow = "1"
+libloading = "0.8"

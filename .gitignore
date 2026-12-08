@@ -1,0 +1,4 @@
+/target
+/embedded/*.exe
+/dist
+*.log
