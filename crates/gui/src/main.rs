@@ -27,12 +27,17 @@ fn main() {
         return;
     }
 
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("FitUnpacker")
+        .with_inner_size([420.0, 420.0])
+        .with_resizable(false)
+        .with_maximize_button(false);
+    if let Some(icon) = load_window_icon() {
+        viewport = viewport.with_icon(Arc::new(icon));
+    }
+
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("FitUnpacker")
-            .with_inner_size([420.0, 420.0])
-            .with_resizable(false)
-            .with_maximize_button(false),
+        viewport,
         ..Default::default()
     };
 
@@ -44,6 +49,17 @@ fn main() {
         eprintln!("Failed to launch GUI: {e}");
         std::process::exit(1);
     }
+}
+
+fn load_window_icon() -> Option<egui::IconData> {
+    let bytes = include_bytes!("../../../assets/icon.png");
+    let img = image::load_from_memory(bytes).ok()?.into_rgba8();
+    let (width, height) = img.dimensions();
+    Some(egui::IconData {
+        rgba: img.into_raw(),
+        width,
+        height,
+    })
 }
 
 fn run_cli(args: &[String]) -> Result<()> {

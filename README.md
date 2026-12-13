@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.jpg" width="180" alt="FitUnpacker" />
+
 # FitUnpacker
 
 **A clean, lightweight Rust replacement for FitGirl, Inno Setup, and FreeArc game installers.**

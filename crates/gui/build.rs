@@ -5,7 +5,8 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(has_embedded_x64)");
 
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
-    let root_embedded = manifest_dir.join("..").join("..").join("embedded");
+    let repo_root = manifest_dir.join("..").join("..");
+    let root_embedded = repo_root.join("embedded");
 
     let x86_path = std::env::var_os("FITUNPACKER_WORKER_X86")
         .map(PathBuf::from)
@@ -33,5 +34,18 @@ fn main() {
             println!("cargo::rustc-env=FITUNPACKER_WORKER_X64_PATH={}", abs.display());
             println!("cargo::rerun-if-changed={}", abs.display());
         }
+    }
+
+    let ico_path = repo_root.join("assets").join("icon.ico");
+    println!("cargo::rerun-if-changed={}", ico_path.display());
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") && ico_path.is_file() {
+        let mut res = winresource::WindowsResource::new();
+        res.set_icon(ico_path.to_str().unwrap());
+        res.set("ProductName", "FitUnpacker");
+        res.set("FileDescription", "FitUnpacker — Compact Rust Unpacker");
+        if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
+            res.set_windres_path("windres");
+        }
+        res.compile().expect("Failed to compile Windows icon resource");
     }
 }
