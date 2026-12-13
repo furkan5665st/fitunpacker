@@ -2,7 +2,7 @@ use crate::job::{free_disk_space_bytes, JobGuard};
 use crate::runner::{
     run_extraction, run_verify_only, scan_sources, DiscoveredArchive, ExtractRequest, UiEvent,
 };
-use crimson_core::inno::ExtractTarget;
+use fitunpacker_core::inno::ExtractTarget;
 use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, Pos2, Rect, RichText, Rounding, Sense,
     Stroke, Vec2,
@@ -13,7 +13,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-// Unslop Graphite Ramp + Single Crimson Accent
+// Unslop Graphite Ramp + Single Red Accent
 const BG_WINDOW: Color32 = Color32::from_rgb(15, 15, 16); // #0F0F10
 const BG_CARD: Color32 = Color32::from_rgb(25, 25, 27);   // #19191B
 const BG_RAISED: Color32 = Color32::from_rgb(35, 35, 37); // #232325
@@ -24,9 +24,9 @@ const TEXT_PRIMARY: Color32 = Color32::from_rgb(237, 237, 237);   // #EDEDED
 const TEXT_SECONDARY: Color32 = Color32::from_rgb(161, 161, 166); // #A1A1A6
 const TEXT_MUTED: Color32 = Color32::from_rgb(133, 133, 139);     // #85858B
 
-const CRIMSON: Color32 = Color32::from_rgb(200, 35, 44);       // #C8232C
-const CRIMSON_HOVER: Color32 = Color32::from_rgb(220, 38, 38); // #DC2626
-const CRIMSON_DARK: Color32 = Color32::from_rgb(140, 26, 32);
+const ACCENT: Color32 = Color32::from_rgb(200, 35, 44);       // #C8232C
+const ACCENT_HOVER: Color32 = Color32::from_rgb(220, 38, 38); // #DC2626
+const ACCENT_DARK: Color32 = Color32::from_rgb(140, 26, 32);
 
 const POSITIVE: Color32 = Color32::from_rgb(76, 195, 138); // #4CC38A
 const ERROR_RED: Color32 = Color32::from_rgb(229, 72, 77); // #E5484D
@@ -72,7 +72,7 @@ impl RamChoice {
     }
 }
 
-pub struct CrimsonApp {
+pub struct FitUnpackerApp {
     source_input: String,
     setup_path: Option<PathBuf>,
     bins_dir: Option<PathBuf>,
@@ -100,7 +100,7 @@ pub struct CrimsonApp {
     rx: Option<Receiver<UiEvent>>,
 }
 
-impl CrimsonApp {
+impl FitUnpackerApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         install_fonts_and_theme(&cc.egui_ctx);
         Self {
@@ -352,7 +352,7 @@ impl CrimsonApp {
     }
 }
 
-impl eframe::App for CrimsonApp {
+impl eframe::App for FitUnpackerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_events();
         if self.running {
@@ -381,7 +381,7 @@ impl eframe::App for CrimsonApp {
                 // Header (clean wordmark + optional active count/timer)
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("Crimson")
+                        RichText::new("FitUnpacker")
                             .size(15.0)
                             .strong()
                             .color(TEXT_PRIMARY),
@@ -588,7 +588,7 @@ impl eframe::App for CrimsonApp {
                     let btn = egui::Button::new(
                         RichText::new("Extract").size(14.0).color(Color32::WHITE),
                     )
-                    .fill(CRIMSON)
+                    .fill(ACCENT)
                     .rounding(Rounding::same(8.0))
                     .min_size(Vec2::new(btn_w, 34.0));
                     if ui.add(btn).clicked() {
@@ -599,7 +599,7 @@ impl eframe::App for CrimsonApp {
                         RichText::new("Stop").size(14.0).color(TEXT_PRIMARY),
                     )
                     .fill(BG_RAISED)
-                    .stroke(Stroke::new(1.0_f32, CRIMSON))
+                    .stroke(Stroke::new(1.0_f32, ACCENT))
                     .rounding(Rounding::same(8.0))
                     .min_size(Vec2::new(btn_w, 34.0));
                     if ui.add(btn).clicked() {
@@ -625,7 +625,7 @@ impl eframe::App for CrimsonApp {
                     .show(ui, |ui| {
                         ui.set_min_size(ui.available_size());
 
-                        // Quiet horizontal tabs with 2px crimson underline
+                        // Quiet horizontal tabs with 2px red underline
                         ui.horizontal(|ui| {
                             let files_label = if self.archives.is_empty() {
                                 "Files".to_string()
@@ -682,7 +682,7 @@ impl eframe::App for CrimsonApp {
     }
 }
 
-impl CrimsonApp {
+impl FitUnpackerApp {
     fn draw_files_tab(&mut self, ui: &mut egui::Ui) {
         if self.archives.is_empty() {
             ui.centered_and_justified(|ui| {
@@ -831,7 +831,7 @@ impl CrimsonApp {
                                 let col = if line.starts_with("[error]") || line.contains("[corrupt]") {
                                     ERROR_RED
                                 } else if line.starts_with("[warn]") || line.contains("[missing]") {
-                                    CRIMSON_HOVER
+                                    ACCENT_HOVER
                                 } else if line.starts_with('[') {
                                     TEXT_PRIMARY
                                 } else {
@@ -854,7 +854,7 @@ fn tab_item(ui: &mut egui::Ui, label: &str, active: bool, on_click: impl FnOnce(
         let r = resp.rect;
         ui.painter().line_segment(
             [Pos2::new(r.min.x, r.max.y + 2.0), Pos2::new(r.max.x, r.max.y + 2.0)],
-            Stroke::new(2.0_f32, CRIMSON),
+            Stroke::new(2.0_f32, ACCENT),
         );
     }
     if resp.clicked() {
@@ -877,7 +877,7 @@ fn draw_progress_track(
         let clamped = frac.clamp(0.0, 1.0);
         if clamped > 0.0 {
             let fill = Rect::from_min_size(rect.min, Vec2::new(rect.width() * clamped, rect.height()));
-            p.rect_filled(fill, Rounding::same(3.0), CRIMSON);
+            p.rect_filled(fill, Rounding::same(3.0), ACCENT);
         }
     } else if running {
         let seg_w = rect.width() * 0.28;
@@ -885,7 +885,7 @@ fn draw_progress_track(
         let phase = (time_sec * 0.6).fract();
         let x = rect.min.x + travel * phase;
         let fill = Rect::from_min_size(Pos2::new(x, rect.min.y), Vec2::new(seg_w, rect.height()));
-        p.rect_filled(fill, Rounding::same(3.0), CRIMSON);
+        p.rect_filled(fill, Rounding::same(3.0), ACCENT);
     }
 }
 
@@ -945,15 +945,15 @@ fn install_fonts_and_theme(ctx: &egui::Context) {
     visuals.panel_fill = BG_WINDOW;
     visuals.extreme_bg_color = BG_RAISED;
     visuals.faint_bg_color = BG_CARD;
-    visuals.selection.bg_fill = CRIMSON_DARK;
-    visuals.selection.stroke = Stroke::new(1.0_f32, CRIMSON);
+    visuals.selection.bg_fill = ACCENT_DARK;
+    visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT);
     visuals.widgets.noninteractive.bg_fill = BG_CARD;
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.inactive.bg_fill = BG_RAISED;
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.hovered.bg_fill = BG_HOVER;
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, HAIRLINE);
-    visuals.widgets.active.bg_fill = CRIMSON_DARK;
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, CRIMSON_HOVER);
+    visuals.widgets.active.bg_fill = ACCENT_DARK;
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, ACCENT_HOVER);
     ctx.set_visuals(visuals);
 }

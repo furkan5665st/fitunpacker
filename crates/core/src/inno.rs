@@ -726,7 +726,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("crimson_test_{tag}_{nanos}"));
+        let dir = std::env::temp_dir().join(format!("fit_test_{tag}_{nanos}"));
         fs::create_dir_all(&dir).unwrap();
         dir
     }

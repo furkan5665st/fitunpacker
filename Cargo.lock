@@ -539,37 +539,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "crimson-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "crc32fast",
- "flate2",
- "lzma-rust2",
- "md-5",
- "sha1",
-]
-
-[[package]]
-name = "crimson-unpacker"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "crimson-core",
- "eframe",
- "rfd",
- "windows-sys 0.59.0",
-]
-
-[[package]]
-name = "crimson-worker"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "libloading",
-]
-
-[[package]]
 name = "crossbeam-utils"
 version = "0.8.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -871,6 +840,37 @@ name = "find-msvc-tools"
 version = "0.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
+
+[[package]]
+name = "fitunpacker"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "eframe",
+ "fitunpacker-core",
+ "rfd",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "fitunpacker-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "crc32fast",
+ "flate2",
+ "lzma-rust2",
+ "md-5",
+ "sha1",
+]
+
+[[package]]
+name = "fitunpacker-worker"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "libloading",
+]
 
 [[package]]
 name = "flate2"

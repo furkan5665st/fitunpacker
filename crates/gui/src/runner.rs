@@ -1,12 +1,12 @@
 use crate::job::JobGuard;
 use anyhow::{anyhow, bail, Context, Result};
-use crimson_core::errors::explain_unarc_error;
-use crimson_core::freearc::{detect_pe_arch, discover_freearc_archives, PeArch};
-use crimson_core::inno::{
+use fitunpacker_core::errors::explain_unarc_error;
+use fitunpacker_core::freearc::{detect_pe_arch, discover_freearc_archives, PeArch};
+use fitunpacker_core::inno::{
     extract_runtime_from_setup, inspect_setup_metadata, patch_arc_ini, patch_cls_ini,
     patch_runtime_dir_cls_namespaces, ArchivePlanItem, ExtractTarget,
 };
-use crimson_core::verify::{verify_manifest, FileVerifyStatus};
+use fitunpacker_core::verify::{verify_manifest, FileVerifyStatus};
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::os::windows::process::CommandExt;
@@ -19,12 +19,12 @@ use std::sync::{Arc, Mutex};
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[cfg(has_embedded_x86)]
-const EMBEDDED_WORKER_X86: &[u8] = include_bytes!(env!("CRIMSON_WORKER_X86_PATH"));
+const EMBEDDED_WORKER_X86: &[u8] = include_bytes!(env!("FITUNPACKER_WORKER_X86_PATH"));
 #[cfg(not(has_embedded_x86))]
 const EMBEDDED_WORKER_X86: &[u8] = &[];
 
 #[cfg(has_embedded_x64)]
-const EMBEDDED_WORKER_X64: &[u8] = include_bytes!(env!("CRIMSON_WORKER_X64_PATH"));
+const EMBEDDED_WORKER_X64: &[u8] = include_bytes!(env!("FITUNPACKER_WORKER_X64_PATH"));
 #[cfg(not(has_embedded_x64))]
 const EMBEDDED_WORKER_X64: &[u8] = &[];
 
@@ -161,8 +161,8 @@ fn find_manifest_near(dir: &Path) -> Option<PathBuf> {
 
 fn resolve_worker_executable(arch: PeArch, runtime_dir: &Path) -> Result<PathBuf> {
     let (bytes, filename) = match arch {
-        PeArch::X64 => (EMBEDDED_WORKER_X64, "crimson-worker-x64.exe"),
-        PeArch::X86 | PeArch::Unknown => (EMBEDDED_WORKER_X86, "crimson-worker-x86.exe"),
+        PeArch::X64 => (EMBEDDED_WORKER_X64, "fitunpacker-worker-x64.exe"),
+        PeArch::X86 | PeArch::Unknown => (EMBEDDED_WORKER_X86, "fitunpacker-worker-x86.exe"),
     };
 
     if !bytes.is_empty() {
@@ -178,7 +178,7 @@ fn resolve_worker_executable(arch: PeArch, runtime_dir: &Path) -> Result<PathBuf
             if beside.is_file() {
                 return Ok(beside);
             }
-            let generic = parent.join("crimson-worker.exe");
+            let generic = parent.join("fitunpacker-worker.exe");
             if generic.is_file() {
                 return Ok(generic);
             }
@@ -238,8 +238,8 @@ fn run_extraction_inner(
         )));
     }
 
-    let runtime_dir = dest_dir.join("_crimson_rt");
-    let work_dir = dest_dir.join("_crimson_tmp");
+    let runtime_dir = dest_dir.join("_fit_rt");
+    let work_dir = dest_dir.join("_fit_tmp");
     fs::create_dir_all(&runtime_dir)?;
     fs::create_dir_all(&work_dir)?;
 

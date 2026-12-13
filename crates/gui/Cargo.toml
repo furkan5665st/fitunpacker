@@ -1,12 +1,12 @@
 [package]
-name = "crimson-unpacker"
+name = "fitunpacker"
 version.workspace = true
 edition.workspace = true
 build = "build.rs"
 
 [dependencies]
 anyhow = "1"
-crimson-core = { path = "../core" }
+fitunpacker-core = { path = "../core" }
 eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow"] }
 rfd = "0.15"
 windows-sys = { version = "0.59", features = [

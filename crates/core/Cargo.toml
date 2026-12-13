@@ -1,5 +1,5 @@
 [package]
-name = "crimson-core"
+name = "fitunpacker-core"
 version.workspace = true
 edition.workspace = true
 

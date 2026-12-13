@@ -177,7 +177,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let d = std::env::temp_dir().join(format!("crimson_verify_{tag}_{nanos}"));
+        let d = std::env::temp_dir().join(format!("fit_verify_{tag}_{nanos}"));
         fs::create_dir_all(&d).unwrap();
         d
     }
@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn test_verify_md5_and_sfv() {
         let d = temp_dir("both");
-        let payload = b"crimson-unpacker-payload";
+        let payload = b"fitunpacker-payload";
         fs::write(d.join("data.bin"), payload).unwrap();
 
         let md5_hex = format!("{:032x}", Md5::digest(payload));

@@ -14,7 +14,7 @@
 
 ## Why Use FitUnpacker?
 
-If your **FitGirl** (or other Inno Setup / FreeArc) `setup.exe` crashes, freezes, refuses to launch without Admin rights, or throws cryptic `ISDone.dll` / `unarc.dll` errors, you can use **FitUnpacker** (`crimson-unpacker.exe`) instead.
+If your **FitGirl** (or other Inno Setup / FreeArc) `setup.exe` crashes, freezes, refuses to launch without Admin rights, or throws cryptic `ISDone.dll` / `unarc.dll` errors, you can use **FitUnpacker** (`fitunpacker.exe`) instead.
 
 FitUnpacker parses your original `setup.exe` directly in pure Rust, extracts and **SHA-1 verifies** only the actual decompression engines (`unarc.dll`, `arc.ini`, `CLS.ini`, `cls-*`, `razor*`), strips out unnecessary installer bloat, fixes common Windows permission bugs on the fly, and unpacks your `.bin` / `.arc` / `.doi` archives cleanly.
 
@@ -31,7 +31,7 @@ FitUnpacker parses your original `setup.exe` directly in pure Rust, extracts and
 
 ## Quick Start (GUI)
 
-1. Download **`crimson-unpacker.exe`** from the [**Latest Release**](https://github.com/furkan5665st/fitunpacker/releases/latest).
+1. Download **`fitunpacker.exe`** from the [**Latest Release**](https://github.com/furkan5665st/fitunpacker/releases/latest).
 2. Drag and drop your `setup.exe` (or archive folder) onto the window, or click **Open**.
 3. Choose a short destination path under **Output** (for example `D:\Games\MyGame`).
 4. *(Optional)* Open the **Options** tab to cap **RAM limit** (e.g. `2 GB` / `4 GB` on tighter memory), throttle **CPU limit**, enter an archive password, or toggle checksum verification.
@@ -43,10 +43,10 @@ FitUnpacker parses your original `setup.exe` directly in pure Rust, extracts and
 
 ## CLI Usage
 
-`crimson-unpacker.exe` also runs headless from PowerShell or CMD when passed `--cli`:
+`fitunpacker.exe` also runs headless from PowerShell or CMD when passed `--cli`:
 
 ```powershell
-crimson-unpacker.exe --cli --setup "C:\Repack\setup.exe" --bins "C:\Repack" --dest "D:\Games\MyGame" --ram-limit 2048
+fitunpacker.exe --cli --setup "C:\Repack\setup.exe" --bins "C:\Repack" --dest "D:\Games\MyGame" --ram-limit 2048
 ```
 
 ### CLI Flags
@@ -80,7 +80,7 @@ fitunpacker/
 └── .github/workflows/build.yml
 ```
 
-Because `unarc.dll` inside older repacks is usually **32-bit (`i686`)** while modern setups may ship **64-bit (`x86_64`)**, FitUnpacker embeds both `crimson-worker-x86.exe` and `crimson-worker-x64.exe` inside a single standalone `crimson-unpacker.exe`, inspects `unarc.dll`'s PE header at runtime, and launches the matching worker automatically.
+Because `unarc.dll` inside older repacks is usually **32-bit (`i686`)** while modern setups may ship **64-bit (`x86_64`)**, FitUnpacker embeds both `fitunpacker-worker-x86.exe` and `fitunpacker-worker-x64.exe` inside a single standalone `fitunpacker.exe`, inspects `unarc.dll`'s PE header at runtime, and launches the matching worker automatically.
 
 ---
 
@@ -103,16 +103,16 @@ Requires Rust (`stable` with both `x86_64-pc-windows-msvc` and `i686-pc-windows-
 
 ```powershell
 # 1. Build both 32-bit and 64-bit embedded workers
-cargo build --release --target i686-pc-windows-msvc -p crimson-worker
-cargo build --release --target x86_64-pc-windows-msvc -p crimson-worker
+cargo build --release --target i686-pc-windows-msvc -p fitunpacker-worker
+cargo build --release --target x86_64-pc-windows-msvc -p fitunpacker-worker
 
 New-Item -ItemType Directory -Force embedded | Out-Null
-Copy-Item target\i686-pc-windows-msvc\release\crimson-worker.exe embedded\crimson-worker-x86.exe
-Copy-Item target\x86_64-pc-windows-msvc\release\crimson-worker.exe embedded\crimson-worker-x64.exe
+Copy-Item target\i686-pc-windows-msvc\release\fitunpacker-worker.exe embedded\fitunpacker-worker-x86.exe
+Copy-Item target\x86_64-pc-windows-msvc\release\fitunpacker-worker.exe embedded\fitunpacker-worker-x64.exe
 
 # 2. Run tests and build the standalone executable
 cargo test --workspace
-cargo build --release --target x86_64-pc-windows-msvc -p crimson-unpacker
+cargo build --release --target x86_64-pc-windows-msvc -p fitunpacker
 ```
 
-The standalone binary is written to `target\x86_64-pc-windows-msvc\release\crimson-unpacker.exe`.
+The standalone binary is written to `target\x86_64-pc-windows-msvc\release\fitunpacker.exe`.

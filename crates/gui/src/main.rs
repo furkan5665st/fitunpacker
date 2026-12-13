@@ -4,7 +4,7 @@ mod app;
 mod job;
 mod runner;
 
-use crate::app::CrimsonApp;
+use crate::app::FitUnpackerApp;
 use crate::job::JobGuard;
 use crate::runner::{run_extraction, scan_sources, ExtractRequest, UiEvent};
 use anyhow::{bail, Context, Result};
@@ -29,7 +29,7 @@ fn main() {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Crimson")
+            .with_title("FitUnpacker")
             .with_inner_size([420.0, 420.0])
             .with_resizable(false)
             .with_maximize_button(false),
@@ -37,9 +37,9 @@ fn main() {
     };
 
     if let Err(e) = eframe::run_native(
-        "Crimson",
+        "FitUnpacker",
         options,
-        Box::new(|cc| Ok(Box::new(CrimsonApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(FitUnpackerApp::new(cc)))),
     ) {
         eprintln!("Failed to launch GUI: {e}");
         std::process::exit(1);
@@ -62,7 +62,7 @@ fn run_cli(args: &[String]) -> Result<()> {
             "--cli" => {}
             "-h" | "--help" => {
                 println!(
-                    "Crimson CLI\n  crimson-unpacker.exe --cli --setup <setup.exe> --bins <dir> --dest <output> [--ram-limit 2048] [--cpu 100] [--skip-verify]"
+                    "FitUnpacker CLI\n  fitunpacker.exe --cli --setup <setup.exe> --bins <dir> --dest <output> [--ram-limit 2048] [--cpu 100] [--skip-verify]"
                 );
                 return Ok(());
             }
