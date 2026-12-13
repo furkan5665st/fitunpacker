@@ -2,6 +2,7 @@
 name = "fitunpacker"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 build = "build.rs"
 
 [dependencies]

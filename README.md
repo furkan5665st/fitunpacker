@@ -7,6 +7,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/furkan5665st/fitunpacker?style=flat-square&color=C8232C&label=Release)](https://github.com/furkan5665st/fitunpacker/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64-232325?style=flat-square)](https://github.com/furkan5665st/fitunpacker/releases/latest)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-232325?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-232325?style=flat-square)](LICENSE)
 
 </div>
 
@@ -116,3 +117,9 @@ cargo build --release --target x86_64-pc-windows-msvc -p fitunpacker
 ```
 
 The standalone binary is written to `target\x86_64-pc-windows-msvc\release\fitunpacker.exe`.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
